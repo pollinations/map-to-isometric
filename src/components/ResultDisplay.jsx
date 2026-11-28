@@ -1,7 +1,7 @@
 import React from 'react';
 import '../styles/ResultDisplay.css';
 
-function ResultDisplay({ generatedImage, onDownload, onReset, onLoadComplete, onError }) {
+function ResultDisplay({ generatedImage, onDownload, onReset, onError }) {
   return (
     <section className="result-section">
       <h3>🎉 Your Isometric View</h3>
@@ -10,9 +10,7 @@ function ResultDisplay({ generatedImage, onDownload, onReset, onLoadComplete, on
           src={generatedImage} 
           alt="Generated isometric view"
           className="result-image"
-          onLoad={onLoadComplete}
           onError={onError}
-          crossOrigin="anonymous"
         />
       </div>
       <div className="action-buttons">

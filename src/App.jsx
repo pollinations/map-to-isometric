@@ -1,6 +1,6 @@
 import { Pollinations } from "@pollinations/sdk";
 import { useAuth } from "@pollinations/sdk/react";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Header from './components/Header';
 import UploadSection from './components/UploadSection';
 import PromptEditor from './components/PromptEditor';
@@ -22,7 +22,15 @@ function App() {
     'isometric 3D city view with detailed buildings, streets, and urban architecture. Vibrant colors, clear architectural details, game style.'
   );
 
+  useEffect(() => {
+    const url = generatedImage?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [generatedImage]);
+
   const handleImageUpload = (file) => {
+    if (!apiKey || isLoading) return;
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file);
       const reader = new FileReader();
@@ -38,13 +46,9 @@ function App() {
   };
 
   const handlePaste = (event) => {
-    const items = event.clipboardData.items;
-    for (let item of items) {
-      if (item.type.indexOf('image') !== -1) {
-        const blob = item.getAsFile();
-        handleImageUpload(blob);
-      }
-    }
+    if (!apiKey || isLoading) return;
+    const image = Array.from(event.clipboardData.items).find((item) => item.type.startsWith('image/'));
+    if (image) handleImageUpload(image.getAsFile());
   };
 
   const generateIsometric = async () => {
@@ -64,38 +68,39 @@ function App() {
       if (locationDescription.trim()) {
         fullPrompt += ` Location context: ${locationDescription.trim()}.`;
       }
-      setGeneratedImage(await pollinations.imageUrl(fullPrompt, {
+      const { buffer, contentType } = await pollinations.image(fullPrompt, {
         model: "nanobanana",
         referenceImage: url,
         width: 1024,
         height: 1024,
         seed: Math.floor(Math.random() * 999999999),
-      }));
+      });
+      const type = contentType.split(';')[0].trim();
+      if (!type.startsWith('image/')) throw new Error('Pollinations returned a non-image response.');
+      setGeneratedImage({ type, url: URL.createObjectURL(new Blob([buffer], { type })) });
     } catch (error) {
-      setError(`Failed to generate image: ${error.message}`);
+      if (error.status === 401) {
+        logout();
+        setError('Your Pollinations connection expired. Reconnect to continue.');
+      } else {
+        setError(`Failed to generate image: ${error.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const downloadImage = async () => {
+  const downloadImage = () => {
     if (!generatedImage) return;
-    
-    try {
-      const response = await fetch(generatedImage);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `isometric-map-${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Download error:', err);
-      setError('Failed to download image');
-    }
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    }[generatedImage.type];
+    const link = document.createElement('a');
+    link.href = generatedImage.url;
+    link.download = extension ? `isometric-map.${extension}` : 'isometric-map';
+    link.click();
   };
 
   const resetApp = () => {
@@ -118,16 +123,20 @@ function App() {
           disabled={!isHydrated || isLoading}
           onClick={() => apiKey ? logout() : login()}
         >
-          {apiKey ? "Disconnect Pollinations" : "Connect Pollinations"}
+          {apiKey ? 'Disconnect Pollinations' : 'Connect with Pollinations Pay'}
         </button>
+        <p>Generation uses your Pollen balance.</p>
         {authError && <p role="alert">{authError.message}</p>}
-        {!apiKey && <p>Connect Pollinations to generate an image.</p>}
-        <UploadSection
-          imagePreview={imagePreview}
-          onImageUpload={handleImageUpload}
-          locationDescription={locationDescription}
-          setLocationDescription={setLocationDescription}
-        />
+        {error && <p className="error-message" role="alert">{error}</p>}
+        {apiKey && (
+          <UploadSection
+            imagePreview={imagePreview}
+            onImageUpload={handleImageUpload}
+            locationDescription={locationDescription}
+            setLocationDescription={setLocationDescription}
+            isLoading={isLoading}
+          />
+        )}
 
         {apiKey && selectedFile && (
           <PromptEditor
@@ -135,7 +144,6 @@ function App() {
             setPrompt={setPrompt}
             onGenerate={generateIsometric}
             isLoading={isLoading}
-            error={error}
           />
         )}
 
@@ -143,13 +151,12 @@ function App() {
 
         {generatedImage && !isLoading && (
           <ResultDisplay
-            generatedImage={generatedImage}
+            generatedImage={generatedImage.url}
             onDownload={downloadImage}
             onReset={resetApp}
-            onLoadComplete={() => setIsLoading(false)}
             onError={() => {
               setError('Image failed to load. Please try again.');
-              setIsLoading(false);
+              setGeneratedImage(null);
             }}
           />
         )}

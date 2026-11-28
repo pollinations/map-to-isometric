@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import '../styles/UploadSection.css';
 
-function UploadSection({ imagePreview, onImageUpload, locationDescription, setLocationDescription }) {
+function UploadSection({ imagePreview, onImageUpload, locationDescription, setLocationDescription, isLoading }) {
   const handleFileChange = (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -16,6 +16,7 @@ function UploadSection({ imagePreview, onImageUpload, locationDescription, setLo
           type="file"
           id="file-input"
           accept="image/*"
+          disabled={isLoading}
           onChange={handleFileChange}
           style={{ display: 'none' }}
         />
@@ -40,6 +41,7 @@ function UploadSection({ imagePreview, onImageUpload, locationDescription, setLo
             </label>
             <input
               id="location-desc"
+              disabled={isLoading}
               type="text"
               placeholder="e.g., Mumbai Marine Drive coastal area, Manhattan downtown, Tokyo city center..."
               value={locationDescription || ''}

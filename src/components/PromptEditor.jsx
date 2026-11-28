@@ -1,7 +1,7 @@
 import React from 'react';
 import '../styles/PromptEditor.css';
 
-function PromptEditor({ prompt, setPrompt, onGenerate, isLoading, error }) {
+function PromptEditor({ prompt, setPrompt, onGenerate, isLoading }) {
   return (
     <section className="prompt-section">
       <label htmlFor="prompt-input">
@@ -24,7 +24,6 @@ function PromptEditor({ prompt, setPrompt, onGenerate, isLoading, error }) {
         {isLoading ? '⏳ Generating... (30-60 seconds)' : '✨ Generate Isometric View'}
       </button>
       
-      {error && <p className="error-message">❌ {error}</p>}
       
       <div className="api-info">
         <p>🔧 Powered by Pollinations AI</p>

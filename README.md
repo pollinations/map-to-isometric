@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) and connect your Pollinations account.
+Open [http://localhost:5173](http://localhost:5173), connect with Pollinations Pay, and upload or paste a map. Generation spends from the connected account’s Pollen balance.
 
 ## Build for Production
 
