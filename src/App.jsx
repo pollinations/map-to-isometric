@@ -66,11 +66,10 @@ function App() {
       }
       setGeneratedImage(await pollinations.imageUrl(fullPrompt, {
         model: "nanobanana",
-        image: url,
+        referenceImage: url,
         width: 1024,
         height: 1024,
         seed: Math.floor(Math.random() * 999999999),
-        enhance: true,
       }));
     } catch (error) {
       setError(`Failed to generate image: ${error.message}`);
