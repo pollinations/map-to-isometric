@@ -8,15 +8,20 @@ Upload a map view from Google Maps, OpenStreetMap, or any mapping service, and t
 
 ## Quick Start
 
+```sh
+git clone https://github.com/pollinations/map-to-isometric.git
 cd map-to-isometric
-npm install
+npm ci
 npm run dev
+```
 
-
-Open http://localhost:5173
+Open [http://localhost:5173](http://localhost:5173) and connect your Pollinations account.
 
 ## Build for Production
 
+```sh
+npm run build
+```
 
 The `dist/` folder will contain your production-ready app.
 
