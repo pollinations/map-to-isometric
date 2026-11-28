@@ -8,7 +8,7 @@ Upload a map view from Google Maps, OpenStreetMap, or any mapping service, and t
 
 ## Quick Start
 
-cd apps/map-to-isometric
+cd map-to-isometric
 npm install
 npm run dev
 
@@ -53,3 +53,11 @@ Uses the Pollinations Image API with reference image transformation to convert f
 Based on Case [#33](https://github.com/pollinations/pollinations/issues/33) from [Awesome-Nano-Banana-images](https://github.com/PicoTrex/Awesome-Nano-Banana-images)
 
 Made for Hacktoberfest 2025 🎃
+
+## Hosting
+
+The production site is [`map-to-isometric.pollinations.app`](https://map-to-isometric.pollinations.app/). GitHub Actions builds the `production` branch and publishes `dist` through Pollinations Sites.
+
+Visitors connect their own Pollinations accounts. For registered App Key attribution, set the public `VITE_POLLINATIONS_APP_KEY` at build time and register the exact callback URL `https://map-to-isometric.pollinations.app/` in Enter.
+
+Originally contributed by [@AdityaTel89](https://github.com/AdityaTel89) in [pollinations/pollinations#4414](https://github.com/pollinations/pollinations/pull/4414).

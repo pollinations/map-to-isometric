@@ -1,3 +1,5 @@
+import { Pollinations } from "@pollinations/sdk";
+import { useAuth } from "@pollinations/sdk/react";
 import { useState } from 'react';
 import Header from './components/Header';
 import UploadSection from './components/UploadSection';
@@ -9,6 +11,7 @@ import Footer from './components/Footer';
 import './App.css';
 
 function App() {
+  const { apiKey, error: authError, isHydrated, login, logout } = useAuth();
   const [selectedFile, setSelectedFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [locationDescription, setLocationDescription] = useState('');
@@ -19,7 +22,6 @@ function App() {
     'isometric 3D city view with detailed buildings, streets, and urban architecture. Vibrant colors, clear architectural details, game style.'
   );
 
-  const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY || '';
   const handleImageUpload = (file) => {
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file);
@@ -46,6 +48,7 @@ function App() {
   };
 
   const generateIsometric = async () => {
+    if (!apiKey) return;
     if (!selectedFile) {
       setError('Please upload or paste a map image first!');
       return;
@@ -55,66 +58,23 @@ function App() {
     setError(null);
     
     try {
-
-      const reader = new FileReader();
-      const imageBase64 = await new Promise((resolve, reject) => {
-        reader.onloadend = () => {
-          const base64 = reader.result.split(',')[1]; // Get base64 part only
-          resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(selectedFile);
-      });
-      
-      
-      // Step 2: Upload to ImgBB (supports CORS)
-      const formData = new FormData();
-      formData.append('image', imageBase64);
-      
-      const uploadResponse = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: 'POST',
-        body: formData
-      });
-    
-      
-      if (!uploadResponse.ok) {
-        const errorText = await uploadResponse.text();
-        console.error('Upload error:', errorText);
-        throw new Error('Failed to upload image to ImgBB');
-      }
-      
-      const uploadData = await uploadResponse.json();
-      
-      if (!uploadData.success || !uploadData.data.url) {
-        throw new Error('No image URL returned from ImgBB');
-      }
-      
-      const imageUrl = uploadData.data.url;
-      
-      // Step 3: Build prompt
+      const pollinations = new Pollinations({ apiKey });
+      const { url } = await pollinations.upload(selectedFile);
       let fullPrompt = `Using this location as a landmark, create it as an isometric image (buildings only) with a game-style theme park aesthetic. ${prompt}`;
-      
-      if (locationDescription && locationDescription.trim() !== '') {
-        fullPrompt += ` Location context: ${locationDescription}.`;
+      if (locationDescription.trim()) {
+        fullPrompt += ` Location context: ${locationDescription.trim()}.`;
       }
-      
-      const encodedPrompt = encodeURIComponent(fullPrompt);
-      const encodedImageUrl = encodeURIComponent(imageUrl);
-      const seed = Math.floor(Math.random() * 999999999);
-      
-      // Step 4: Generate with nanobanana model
-      const apiUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&seed=${seed}&model=nanobanana&image=${encodedImageUrl}&referrer=isometricmap&nologo=true&enhance=true`;
-      
-      
-      setGeneratedImage(apiUrl);
-      
-      setTimeout(() => {
-        setIsLoading(false);
-      }, 6000);
-      
-    } catch (err) {
-      console.error('Full error details:', err);
-      setError(`Failed to generate image: ${err.message}. Please try again.`);
+      setGeneratedImage(await pollinations.imageUrl(fullPrompt, {
+        model: "nanobanana",
+        image: url,
+        width: 1024,
+        height: 1024,
+        seed: Math.floor(Math.random() * 999999999),
+        enhance: true,
+      }));
+    } catch (error) {
+      setError(`Failed to generate image: ${error.message}`);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -153,6 +113,16 @@ function App() {
       <Header />
 
       <main>
+        <button
+          type="button"
+          className="download-button"
+          disabled={!isHydrated || isLoading}
+          onClick={() => apiKey ? logout() : login()}
+        >
+          {apiKey ? "Disconnect Pollinations" : "Connect Pollinations"}
+        </button>
+        {authError && <p role="alert">{authError.message}</p>}
+        {!apiKey && <p>Connect Pollinations to generate an image.</p>}
         <UploadSection
           imagePreview={imagePreview}
           onImageUpload={handleImageUpload}
@@ -160,7 +130,7 @@ function App() {
           setLocationDescription={setLocationDescription}
         />
 
-        {selectedFile && (
+        {apiKey && selectedFile && (
           <PromptEditor
             prompt={prompt}
             setPrompt={setPrompt}
